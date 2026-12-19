@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quebra-Cabeça Deslizante 15</title>
+<meta name="claude:search" content="Jogo Quebra-Cabeça Deslizante (15-Puzzle) em grade 4x4 com peças de 1 a 15 e um espaço vazio. Clique ou use as setas para deslizar as peças, com contador de movimentos, cronômetro, desfazer, sons e música. Visual de terminal tecnológico escuro com neon verde e ciano.">
+<style>
+:root{--bg:#070b10;--panel:#0d141c;--line:#1c2b3a;--fg:#c9f5e4;--dim:#6b8797;--g:#3dffa8;--c:#35c8ff;--r:#ff5d73;--s:min(88vw,440px)}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:radial-gradient(ellipse at top,#0e1b27,var(--bg) 60%);color:var(--fg);font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;display:flex;justify-content:center;padding:16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main class="win">
+<style>
+.win{width:min(100%,520px);border:1px solid var(--line);border-radius:10px;background:var(--panel);box-shadow:0 0 40px #35c8ff14;overflow:hidden;align-self:flex-start}
+.bar{display:flex;align-items:center;gap:8px;padding:8px 12px;background:#101c27;border-bottom:1px solid var(--line);font-size:12px;color:var(--dim)}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--r)}.dot:nth-child(2){background:#ffcf5d}.dot:nth-child(3){background:var(--g)}
+.bar span{margin-left:6px}
+.body{padding:16px;display:flex;flex-direction:column;align-items:center;gap:14px}
+h1{margin:0;font-size:20px;letter-spacing:.04em;color:var(--g);text-shadow:0 0 12px #3dffa855;align-self:flex-start}
+h1 small{color:var(--dim);font-size:12px;font-weight:400;display:block;margin-top:2px;letter-spacing:0}
+</style>
+<div class="bar"><i class="dot"></i><i class="dot"></i><i class="dot"></i><span>root@puzzle:~$ ./quebra-cabeca-15</span></div>
+<div class="body">
+<h1>&gt; QUEBRA-CABEÇA 15<small>Ordene as peças de 1 a 15 deslizando-as para o espaço vazio.</small></h1>
+
+<style>
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:var(--s)}
+.st{border:1px solid var(--line);background:#0a1118;border-radius:6px;padding:6px 8px;text-align:center}
+.st b{display:block;font-size:20px;color:var(--c)}
+.st i{font-style:normal;font-size:10px;color:var(--dim);text-transform:uppercase;letter-spacing:.08em}
+.chk{width:var(--s);font-size:11px;color:var(--dim);text-align:left;min-height:15px}
+.chk em{color:var(--g);font-style:normal}
+</style>
+<div class="stats">
+  <div class="st"><b id="moves">0</b><i>Movimentos</i></div>
+  <div class="st"><b id="time">00:00</b><i>Tempo</i></div>
+  <div class="st"><b id="best">--</b><i>Recorde</i></div>
+</div>
+<div class="chk" id="chk"></div>
+
+<style>
+.board{position:relative;width:var(--s);height:var(--s);background:#050a0f;border:2px solid var(--line);border-radius:10px;touch-action:manipulation;user-select:none}
+.tile{position:absolute;left:0;top:0;width:25%;height:25%;padding:4px;transition:transform .14s ease-out;cursor:pointer}
+.tile>div{width:100%;height:100%;display:grid;place-items:center;border-radius:8px;font-size:calc(var(--s)/9);font-weight:700;color:#04110b;background:linear-gradient(145deg,#35c8ff,#2a8fd0);box-shadow:inset 0 -4px 0 #0003,0 0 10px #35c8ff33}
+.tile.ok>div{background:linear-gradient(145deg,#3dffa8,#22b878);box-shadow:inset 0 -4px 0 #0003,0 0 10px #3dffa844}
+.tile:hover>div{filter:brightness(1.12)}
+.tile.shake>div{animation:shk .2s}
+@keyframes shk{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+.over{position:absolute;inset:0;display:none;place-items:center;text-align:center;background:#050a0fe6;border-radius:8px;z-index:5;padding:16px}
+.over.on{display:grid}
+.over h2{margin:0 0 6px;color:var(--g);font-size:24px;text-shadow:0 0 14px #3dffa866}
+.over p{margin:0 0 14px;color:var(--fg);font-size:14px}
+</style>
+<div class="board" id="board" role="grid" aria-label="Tabuleiro 4 por 4">
+  <div class="over" id="over"><div><h2>&gt; SISTEMA ORDENADO!</h2><p id="overTxt"></p><button class="btn pri" id="again">Jogar novamente</button></div></div>
+</div>
+
+<style>
+.ctl{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;width:var(--s)}
+.btn{font:inherit;font-size:13px;color:var(--fg);background:#0a1118;border:1px solid var(--line);border-radius:6px;padding:9px 14px;cursor:pointer}
+.btn:hover:not(:disabled){border-color:var(--c);color:var(--c)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn.pri{background:var(--g);color:#04110b;border-color:var(--g);font-weight:700}
+.btn.pri:hover{color:#04110b;filter:brightness(1.1)}
+.btn[aria-pressed="false"]{color:var(--dim)}
+.hint{font-size:11px;color:var(--dim);text-align:center;width:var(--s)}
+kbd{border:1px solid var(--line);border-radius:3px;padding:0 4px;color:var(--c)}
+</style>
+<div class="ctl">
+  <button class="btn pri" id="new">Novo jogo</button>
+  <button class="btn" id="undo" disabled>↶ Desfazer</button>
+  <button class="btn" id="sfx" aria-pressed="true">🔊 Sons</button>
+  <button class="btn" id="mus" aria-pressed="false">🎵 Música</button>
+</div>
+<div class="hint">Clique numa peça (ou em várias da mesma linha/coluna) · <kbd>←↑↓→</kbd> movem · <kbd>U</kbd>/<kbd>Ctrl+Z</kbd> desfaz · <kbd>N</kbd> novo</div>
+</div>
+</main>
+
+<script>
+(function(){
+  var N=4,SIZE=16;
+  var board=[],history=[],moves=0,startT=0,elapsed=0,timer=null,playing=false,won=false;
+  var $=function(i){return document.getElementById(i)};
+  var boardEl=$('board'),tiles={};
+
+  // ---------- Armazenamento leve ----------
+  function getBest(){try{var v=localStorage.getItem('pz15best');return v?+v:null}catch(e){return null}}
+  function setBest(v){try{localStorage.setItem('pz15best',v)}catch(e){}}
+
+  // ---------- Áudio ----------
+  var AC=null,master=null,sfxOn=true,musOn=false,musTimer=null,nextT=0,step=0;
+  function ctx(){
+    if(!AC){
+      try{AC=new (window.AudioContext||window.webkitAudioContext)();master=AC.createGain();master.gain.value=.5;master.connect(AC.destination)}catch(e){AC=null}
+    }
+    if(AC&&AC.state==='suspended')AC.resume().catch(function(){});
+    return AC;
+  }
+  function tone(f,t,d,type,vol,dest,slide){
+    var o=AC.createOscillator(),g=AC.createGain();
+    o.type=type||'square';o.frequency.setValueAtTime(f,t);
+    if(slide)o.frequency.exponentialRampToValueAtTime(slide,t+d);
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+d);
+    o.connect(g);g.connect(dest||master);o.start(t);o.stop(t+d+.02);
+  }
+  function sfx(kind){
+    if(!sfxOn||!ctx())return;var t=AC.currentTime;
+    if(kind==='move'){tone(520+Math.random()*80,t,.09,'triangle',.25,null,760)}
+    else if(kind==='bad'){tone(140,t,.16,'sawtooth',.2,null,90)}
+    else if(kind==='undo'){tone(600,t,.1,'triangle',.25,null,330)}
+    else if(kind==='shuffle'){for(var i=0;i<8;i++)tone(300+Math.random()*500,t+i*.045,.07,'square',.12)}
+    else if(kind==='win'){[523,659,784,1047,1319,1568].forEach(function(f,i){tone(f,t+i*.11,.25,'square',.2);tone(f/2,t+i*.11,.25,'triangle',.18)})}
+  }
+  // música: loop chiptune em Lá menor
+  var LEAD=[440,0,523,0,659,0,523,0, 587,0,523,0,494,0,392,0, 440,0,523,0,659,0,784,0, 740,0,659,0,587,0,494,0];
+  var BASS=[110,110,110,110,87,87,87,87,131,131,131,131,98,98,98,98];
+  var STEP=.2;
+  function sched(){
+    if(!AC)return;
+    while(nextT<AC.currentTime+.4){
+      var s=step%32,l=LEAD[s];
+      if(l)tone(l,nextT,.17,'square',.07);
+      if(s%2===0){var b=BASS[(s/2)|0];tone(b,nextT,.34,'triangle',.16)}
+      if(s%4===2)tone(3000,nextT,.03,'square',.015);
+      nextT+=STEP;step++;
+    }
+  }
+  function startMusic(){
+    if(!ctx())return;
+    if(musTimer)clearInterval(musTimer);
+    nextT=AC.currentTime+.05;step=0;musTimer=setInterval(sched,100);sched();
+  }
+  function stopMusic(){if(musTimer){clearInterval(musTimer);musTimer=null}}
+
+  // ---------- Lógica ----------
+  function inversions(a){
+    var n=0,i,j,x=a.filter(function(v){return v});
+    for(i=0;i<x.length;i++)for(j=i+1;j<x.length;j++)if(x[i]>x[j])n++;
+    return n;
+  }
+  // Largura par: solucionável se (inversões + linha do vazio, contada do topo a partir de 0) for ímpar
+  function solvable(a){
+    var row=(a.indexOf(0)/N)|0;
+    return (inversions(a)+row)%2===1;
+  }
+  function isSolved(a){
+    for(var i=0;i<SIZE-1;i++)if(a[i]!==i+1)return false;
+    return a[SIZE-1]===0;
+  }
+  function shuffle(){
+    var a,tries=0;
+    do{
+      a=[];for(var i=0;i<SIZE;i++)a.push(i);
+      for(var k=SIZE-1;k>0;k--){var j=(Math.random()*(k+1))|0,t=a[k];a[k]=a[j];a[j]=t}
+      if(!solvable(a)){ // corrige a paridade trocando duas peças (não o vazio)
+        var p=[],q;for(var z=0;z<SIZE;z++)if(a[z])p.push(z);
+        q=a[p[0]];a[p[0]]=a[p[1]];a[p[1]]=q;
+      }
+      tries++;
+    }while(isSolved(a)&&tries<20);
+    return a;
+  }
+
+  // ---------- Interface ----------
+  function buildTiles(){
+    for(var n=1;n<SIZE;n++){
+      var el=document.createElement('div');el.className='tile';el.setAttribute('role','gridcell');
+      el.innerHTML='<div>'+n+'</div>';
+      (function(num){el.addEventListener('click',function(){clickTile(num)})})(n);
+      boardEl.appendChild(el);tiles[n]=el;
+    }
+  }
+  function render(){
+    for(var p=0;p<SIZE;p++){
+      var n=board[p];if(!n)continue;
+      var el=tiles[n];
+      el.style.transform='translate('+(p%N)*100+'%,'+((p/N)|0)*100+'%)';
+      el.classList.toggle('ok',n===p+1);
+    }
+    $('moves').textContent=moves;
+    $('undo').disabled=!history.length||won;
+    var b=getBest();$('best').textContent=b==null?'--':b;
+  }
+  function fmt(s){var m=(s/60)|0;s=s%60;return (m<10?'0':'')+m+':'+(s<10?'0':'')+s}
+  function tick(){elapsed=((Date.now()-startT)/1000)|0;$('time').textContent=fmt(elapsed)}
+  function startTimer(){if(playing)return;playing=true;startT=Date.now()-elapsed*1000;timer=setInterval(tick,500)}
+  function stopTimer(){clearInterval(timer);timer=null;playing=false}
+
+  function newGame(){
+    stopTimer();elapsed=0;moves=0;history=[];won=false;
+    board=shuffle();
+    $('over').classList.remove('on');$('time').textContent='00:00';
+    $('chk').innerHTML='✔ Embaralhamento verificado: <em>solucionável</em> (inversões: '+inversions(board)+', linha do vazio: '+(((board.indexOf(0)/N)|0)+1)+')';
+    render();sfx('shuffle');
+  }
+
+  function clickTile(num){
+    if(won)return;
+    ctx();
+    var p=board.indexOf(num),b=board.indexOf(0);
+    var pr=(p/N)|0,br=(b/N)|0,pc=p%N,bc=b%N;
+    if(pr!==br&&pc!==bc){shakeTile(num);sfx('bad');return}
+    var st=pr===br?(p>b?1:-1):(p>b?N:-N);
+    history.push(board.slice());
+    var cur=b;while(cur!==p){var nx=cur+st;board[cur]=board[nx];cur=nx}
+    board[p]=0;
+    moves++;startTimer();sfx('move');render();
+    if(isSolved(board))win();
+  }
+  function shakeTile(num){var el=tiles[num];el.classList.remove('shake');void el.offsetWidth;el.classList.add('shake')}
+
+  function undo(){
+    if(!history.length||won)return;
+    board=history.pop();moves=Math.max(0,moves-1);sfx('undo');render();
+  }
+
+  function win(){
+    won=true;stopTimer();tick();render();
+    var best=getBest(),txt='Concluído em '+moves+' movimentos e '+fmt(elapsed)+'.';
+    if(best==null||moves<best){setBest(moves);txt+=' Novo recorde!';$('best').textContent=moves}
+    $('overTxt').textContent=txt;
+    setTimeout(function(){$('over').classList.add('on');sfx('win')},350);
+  }
+
+  function arrow(dir){ // move a peça vizinha ao vazio na direção indicada
+    if(won)return;
+    var b=board.indexOf(0),r=(b/N)|0,c=b%N,src=-1;
+    if(dir==='ArrowUp'&&r<N-1)src=b+N;
+    if(dir==='ArrowDown'&&r>0)src=b-N;
+    if(dir==='ArrowLeft'&&c<N-1)src=b+1;
+    if(dir==='ArrowRight'&&c>0)src=b-1;
+    if(src<0){sfx('bad');return}
+    clickTile(board[src]);
+  }
+
+  // ---------- Eventos ----------
+  $('new').addEventListener('click',function(){ctx();newGame()});
+  $('again').addEventListener('click',function(){ctx();newGame()});
+  $('undo').addEventListener('click',undo);
+  $('sfx').addEventListener('click',function(){
+    sfxOn=!sfxOn;this.setAttribute('aria-pressed',sfxOn);this.textContent=(sfxOn?'🔊':'🔇')+' Sons';if(sfxOn){ctx();sfx('move')}
+  });
+  $('mus').addEventListener('click',function(){
+    musOn=!musOn;this.setAttribute('aria-pressed',musOn);
+    if(musOn)startMusic();else stopMusic();
+  });
+  document.addEventListener('keydown',function(e){
+    var k=e.key;
+    if(k.indexOf('Arrow')===0){e.preventDefault();arrow(k)}
+    else if(k==='u'||k==='U'||((e.ctrlKey||e.metaKey)&&(k==='z'||k==='Z'))){e.preventDefault();undo()}
+    else if(k==='n'||k==='N'){newGame()}
+  });
+
+  buildTiles();newGame();
+})();
+</script>
+</body>
+</html>
